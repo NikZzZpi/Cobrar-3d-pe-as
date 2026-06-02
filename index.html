@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Precificação Inteligente - Impressão 3D</title>
+    
+    <!-- Importando Tailwind CSS para estilização rápida e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuração do Tailwind para o Dark Mode e paleta de cores personalizada -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            bg: '#0f172a',    // slate-900
+                            card: '#1e293b',  // slate-800
+                            input: '#334155', // slate-700
+                            border: '#475569' // slate-600
+                        },
+                        brand: {
+                            primary: '#3b82f6', // blue-500
+                            success: '#10b981', // emerald-500
+                            accent: '#8b5cf6'   // violet-500
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Fonte Inter do Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        
+        /* Estilização suave para a barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+
+        /* Animação suave para expandir/recolher detalhes */
+        .details-content {
+            transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .details-content.open {
+            max-height: 500px;
+            opacity: 1;
+        }
+        
+        /* Remove setas de incremento dos inputs numéricos para visual mais limpo */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Cabeçalho -->
+        <header class="mb-8 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-primary to-brand-accent">
+                    Pro3D PriceCalc
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">Precificação profissional e holística para impressão 3D</p>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- COLUNA ESQUERDA: Entradas de Dados -->
+            <div class="lg:col-span-8 space-y-6">
+                
+                <!-- SEÇÃO 1: Configurações Fixas -->
+                <section class="bg-dark-card rounded-xl border border-dark-border shadow-lg overflow-hidden">
+                    <div class="p-5 border-b border-dark-border bg-slate-800/50 flex justify-between items-center cursor-pointer" onclick="toggleSection('configSection', 'configIcon')">
+                        <h2 class="text-lg font-semibold flex items-center gap-2">
+                            <svg class="w-5 h-5 text-brand-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            Configurações Fixas (Seu Setup)
+                        </h2>
+                        <svg id="configIcon" class="w-5 h-5 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    
+                    <div id="configSection" class="p-5 details-content open">
+                        <p class="text-xs text-slate-400 mb-4 mb-4">Estes valores são salvos automaticamente no seu navegador. Defina uma vez e foque apenas nos projetos.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <!-- Input kWh -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Custo Energia (R$/kWh)</label>
+                                <input type="number" id="cfg_kwh" step="0.01" value="1.10" class="w-full bg-dark-input border border-dark-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors">
+                            </div>
+                            <!-- Input Consumo Máquina -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Consumo Máquina (kW)</label>
+                                <input type="number" id="cfg_consumo" step="0.01" value="0.12" class="w-full bg-dark-input border border-dark-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors" title="Ex: Ender 3 V3 SE consome cerca de 120W (0.12kW)">
+                            </div>
+                            <!-- Input Desgaste -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Desgaste Máquina (R$/h)</label>
+                                <input type="number" id="cfg_desgaste" step="0.01" value="0.42" class="w-full bg-dark-input border border-dark-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors" title="Cobre bicos, correias, lubrificação, etc.">
+                            </div>
+                            <!-- Input Hora Trabalho -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Sua Hora Técnica (R$/h)</label>
+                                <input type="number" id="cfg_hora_trab" step="0.50" value="15.00" class="w-full bg-dark-input border border-dark-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors">
+                            </div>
+                            <!-- Input Margem Perda -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Margem de Perda (%)</label>
+                                <input type="number" id="cfg_perda" step="1" value="15" class="w-full bg-dark-input border border-dark-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors" title="Falhas, suportes extras, purgas.">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SEÇÃO 2: Calculadora de Peça -->
+                <section class="bg-dark-card rounded-xl border border-dark-border shadow-lg p-5 lg:p-7">
+                    <h2 class="text-xl font-semibold mb-6 flex items-center gap-2 border-b border-dark-border pb-4">
+                        <svg class="w-6 h-6 text-brand-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"></path></svg>
+                        Dados do Projeto Atual
+                    </h2>
+
+                    <div class="space-y-6">
+                        <!-- Linha 1: Material e Peso -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-slate-200">Material Utilizado</label>
+                                <div class="flex gap-2">
+                                    <select id="inp_material" class="w-full bg-dark-input border border-dark-border rounded-lg px-3 py-2 focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors">
+                                        <option value="0.07">PLA Padrão (R$ 0,07/g)</option>
+                                        <option value="0.07">PETG Padrão (R$ 0,07/g)</option>
+                                        <option value="0.15">ABS Premium (R$ 0,15/g)</option>
+                                        <option value="outro">Outro (Inserir valor)</option>
+                                    </select>
+                                </div>
+                                <!-- Input oculto para material customizado -->
+                                <div id="custom_material_div" class="hidden mt-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-sm text-slate-400">R$ / grama:</span>
+                                        <input type="number" id="inp_material_custom" step="0.01" value="0.10" class="flex-1 bg-dark-input border border-dark-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-brand-primary">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-slate-200">Peso Fatiado (gramas)</label>
+                                <div class="relative">
+                                    <input type="number" id="inp_peso" step="1" placeholder="Ex: 150" class="w-full bg-dark-input border border-dark-border rounded-lg pl-3 pr-10 py-2 focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors">
+                                    <span class="absolute right-3 top-2.5 text-slate-400 text-sm">g</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Linha 2: Tempos -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-900/30 p-4 rounded-lg border border-slate-700/50">
+                            <!-- Tempo de Impressão -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-slate-200">Tempo de Impressão</label>
+                                <div class="flex gap-3">
+                                    <div class="flex-1 relative">
+                                        <input type="number" id="inp_tempo_imp_h" min="0" placeholder="0" class="w-full bg-dark-input border border-dark-border rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-brand-primary">
+                                        <span class="absolute right-3 top-2.5 text-slate-400 text-sm">h</span>
+                                    </div>
+                                    <div class="flex-1 relative">
+                                        <input type="number" id="inp_tempo_imp_m" min="0" max="59" placeholder="0" class="w-full bg-dark-input border border-dark-border rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-brand-primary">
+                                        <span class="absolute right-3 top-2.5 text-slate-400 text-sm">m</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tempo Trabalho Manual -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-slate-200" title="Fatiamento, lixamento, montagem, etc.">Trabalho Manual (Seu Tempo)</label>
+                                <div class="flex gap-3">
+                                    <div class="flex-1 relative">
+                                        <input type="number" id="inp_tempo_man_h" min="0" placeholder="0" class="w-full bg-dark-input border border-dark-border rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-brand-primary">
+                                        <span class="absolute right-3 top-2.5 text-slate-400 text-sm">h</span>
+                                    </div>
+                                    <div class="flex-1 relative">
+                                        <input type="number" id="inp_tempo_man_m" min="0" max="59" placeholder="0" class="w-full bg-dark-input border border-dark-border rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-brand-primary">
+                                        <span class="absolute right-3 top-2.5 text-slate-400 text-sm">m</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Linha 3: Insumos/Pintura e Lucro -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Toggle Pintura -->
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-sm font-medium text-slate-200">Requer Pintura / Pós-processamento?</label>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="toggle_pintura" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-accent"></div>
+                                    </label>
+                                </div>
+                                
+                                <div id="div_pintura_opcoes" class="hidden transition-all duration-300">
+                                    <select id="inp_pintura_custo" class="w-full bg-dark-input border border-brand-accent/50 rounded-lg px-3 py-2 focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent text-sm">
+                                        <option value="3.00">Insumos Básicos / Pequeno (R$ 3,00)</option>
+                                        <option value="5.00">Intermediário / Médio (R$ 5,00)</option>
+                                        <option value="10.00">Avançado / Grande (R$ 10,00)</option>
+                                    </select>
+                                    <p class="text-xs text-slate-400 mt-1">Cobre tintas, primer, lixas, cola, etc.</p>
+                                </div>
+                            </div>
+
+                            <!-- Margem de Lucro -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-brand-success">Margem de Lucro Desejada (%)</label>
+                                <div class="relative">
+                                    <input type="number" id="inp_lucro" step="5" value="100" class="w-full bg-dark-input border border-dark-border rounded-lg pl-3 pr-10 py-2 focus:outline-none focus:border-brand-success focus:ring-1 focus:ring-brand-success font-semibold text-lg text-brand-success transition-colors">
+                                    <span class="absolute right-4 top-2.5 text-brand-success font-bold">%</span>
+                                </div>
+                                <p class="text-xs text-slate-400">100% dobra o custo de fabricação. Adapte de acordo com a complexidade e mercado.</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- SEÇÃO 3: Recursos e Repositórios 3D -->
+                <section class="bg-dark-card rounded-xl border border-dark-border shadow-lg p-5 lg:p-7">
+                    <h2 class="text-xl font-semibold mb-4 flex items-center gap-2 border-b border-dark-border pb-4">
+                        <svg class="w-6 h-6 text-brand-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        Repositórios de Modelos 3D Gratuitos
+                    </h2>
+                    <p class="text-sm text-slate-400 mb-6">Buscando inspiração ou arquivos para testar? Explore estas plataformas populares. Os links abrirão em uma nova aba para você não perder seus cálculos.</p>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <!-- MakerWorld -->
+                        <a href="https://makerworld.com/" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-4 bg-dark-input hover:bg-slate-600 border border-dark-border hover:border-brand-primary rounded-lg transition-all duration-300 group">
+                            <span class="font-semibold text-slate-200 group-hover:text-brand-primary transition-colors">MakerWorld</span>
+                            <span class="text-xs text-slate-400 mt-1 text-center">Bambu Lab & Comunidade</span>
+                        </a>
+                        
+                        <!-- Creality Cloud -->
+                        <a href="https://www.crealitycloud.com/" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-4 bg-dark-input hover:bg-slate-600 border border-dark-border hover:border-brand-primary rounded-lg transition-all duration-300 group">
+                            <span class="font-semibold text-slate-200 group-hover:text-brand-primary transition-colors">Creality Cloud</span>
+                            <span class="text-xs text-slate-400 mt-1 text-center">Acervo Oficial Creality</span>
+                        </a>
+                        
+                        <!-- Printables -->
+                        <a href="https://www.printables.com/" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-4 bg-dark-input hover:bg-slate-600 border border-dark-border hover:border-brand-primary rounded-lg transition-all duration-300 group">
+                            <span class="font-semibold text-slate-200 group-hover:text-brand-primary transition-colors">Printables</span>
+                            <span class="text-xs text-slate-400 mt-1 text-center">Feito pela Prusa Research</span>
+                        </a>
+                        
+                        <!-- Thingiverse -->
+                        <a href="https://www.thingiverse.com/" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-4 bg-dark-input hover:bg-slate-600 border border-dark-border hover:border-brand-primary rounded-lg transition-all duration-300 group">
+                            <span class="font-semibold text-slate-200 group-hover:text-brand-primary transition-colors">Thingiverse</span>
+                            <span class="text-xs text-slate-400 mt-1 text-center">O Maior e Mais Antigo</span>
+                        </a>
+                        
+                        <!-- Thangs -->
+                        <a href="https://thangs.com/" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-4 bg-dark-input hover:bg-slate-600 border border-dark-border hover:border-brand-primary rounded-lg transition-all duration-300 group">
+                            <span class="font-semibold text-slate-200 group-hover:text-brand-primary transition-colors">Thangs</span>
+                            <span class="text-xs text-slate-400 mt-1 text-center">Buscador 3D com IA</span>
+                        </a>
+                        
+                        <!-- Cults3D -->
+                        <a href="https://cults3d.com/" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-4 bg-dark-input hover:bg-slate-600 border border-dark-border hover:border-brand-primary rounded-lg transition-all duration-300 group">
+                            <span class="font-semibold text-slate-200 group-hover:text-brand-primary transition-colors">Cults 3D</span>
+                            <span class="text-xs text-slate-400 mt-1 text-center">Designers Independentes</span>
+                        </a>
+                    </div>
+                </section>
+            </div>
+
+            <!-- COLUNA DIREITA: Resultados (Fixo no Desktop) -->
+            <div class="lg:col-span-4">
+                <div class="sticky top-6">
+                    <section class="bg-gradient-to-b from-[#1e293b] to-[#0f172a] rounded-xl border border-dark-border shadow-2xl p-6 relative overflow-hidden">
+                        
+                        <!-- Elemento visual decorativo -->
+                        <div class="absolute -right-10 -top-10 w-32 h-32 bg-brand-primary opacity-10 rounded-full blur-2xl pointer-events-none"></div>
+                        <div class="absolute -left-10 -bottom-10 w-32 h-32 bg-brand-success opacity-10 rounded-full blur-2xl pointer-events-none"></div>
+
+                        <h3 class="text-lg font-semibold text-slate-200 mb-6 flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                            Painel de Resultados
+                        </h3>
+
+                        <!-- Custo Fabricação -->
+                        <div class="mb-6 pb-6 border-b border-slate-700/50 relative z-10">
+                            <p class="text-sm text-slate-400 font-medium mb-1">Custo Total de Fabricação</p>
+                            <p class="text-3xl font-bold text-slate-100" id="res_custo_fab">R$ 0,00</p>
+                            
+                            <!-- Toggle Detalhes -->
+                            <button id="btn_detalhes" class="mt-3 text-xs text-brand-primary hover:text-blue-400 flex items-center gap-1 transition-colors">
+                                <span>Mostrar Detalhamento</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            
+                            <!-- Box de Detalhes -->
+                            <div id="box_detalhes" class="details-content mt-3 bg-black/20 rounded border border-slate-700/50 p-3 text-sm space-y-2">
+                                <div class="flex justify-between"><span class="text-slate-400">Filamento:</span> <span id="det_material" class="font-medium text-slate-300">R$ 0,00</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Energia Elétrica:</span> <span id="det_energia" class="font-medium text-slate-300">R$ 0,00</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Desgaste Máq.:</span> <span id="det_maquina" class="font-medium text-slate-300">R$ 0,00</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Sua Mão de Obra:</span> <span id="det_maodeobra" class="font-medium text-slate-300">R$ 0,00</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Insumos/Pintura:</span> <span id="det_insumos" class="font-medium text-slate-300">R$ 0,00</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Preço Final Sugerido -->
+                        <div class="relative z-10">
+                            <p class="text-sm text-slate-400 font-medium mb-1 flex items-center gap-2">
+                                Preço Sugerido para Venda
+                                <span class="flex h-2 w-2 relative">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-success opacity-75"></span>
+                                  <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-success"></span>
+                                </span>
+                            </p>
+                            <p class="text-4xl lg:text-5xl font-extrabold text-brand-success drop-shadow-md" id="res_preco_venda">R$ 0,00</p>
+                        </div>
+                        
+                        <div class="mt-8 relative z-10 flex flex-col gap-3">
+                            <button onclick="downloadReport()" class="w-full bg-brand-primary hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm shadow-lg shadow-blue-500/20">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Baixar Orçamento (.txt)
+                            </button>
+                            <button onclick="window.print()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                                Imprimir / Salvar PDF
+                            </button>
+                        </div>
+
+                    </section>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Script Principal JS -->
+    <script>
+        /**
+         * Inicialização e Lógica da Calculadora de Custos 3D
+         * Arquitetura baseada em eventos para atualização em Tempo Real.
+         */
+
+        // --- 1. SELETORES DE DOM ---
+        
+        // Configurações Fixas
+        const el_cfg_kwh = document.getElementById('cfg_kwh');
+        const el_cfg_consumo = document.getElementById('cfg_consumo');
+        const el_cfg_desgaste = document.getElementById('cfg_desgaste');
+        const el_cfg_hora = document.getElementById('cfg_hora_trab');
+        const el_cfg_perda = document.getElementById('cfg_perda');
+
+        // Dados do Projeto
+        const el_material = document.getElementById('inp_material');
+        const div_material_custom = document.getElementById('custom_material_div');
+        const el_material_custom = document.getElementById('inp_material_custom');
+        const el_peso = document.getElementById('inp_peso');
+        
+        const el_imp_h = document.getElementById('inp_tempo_imp_h');
+        const el_imp_m = document.getElementById('inp_tempo_imp_m');
+        const el_man_h = document.getElementById('inp_tempo_man_h');
+        const el_man_m = document.getElementById('inp_tempo_man_m');
+        
+        const el_toggle_pintura = document.getElementById('toggle_pintura');
+        const div_pintura_opcoes = document.getElementById('div_pintura_opcoes');
+        const el_pintura_custo = document.getElementById('inp_pintura_custo');
+        
+        const el_lucro = document.getElementById('inp_lucro');
+
+        // Resultados
+        const el_res_custo = document.getElementById('res_custo_fab');
+        const el_res_venda = document.getElementById('res_preco_venda');
+        const el_det_material = document.getElementById('det_material');
+        const el_det_energia = document.getElementById('det_energia');
+        const el_det_maquina = document.getElementById('det_maquina');
+        const el_det_maodeobra = document.getElementById('det_maodeobra');
+        const el_det_insumos = document.getElementById('det_insumos');
+
+        // --- 2. LOCALSTORAGE E INICIALIZAÇÃO ---
+
+        // Chave para salvar no storage do navegador
+        const STORAGE_KEY = 'Pro3D_Settings';
+
+        // Carrega configurações se existirem
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const settings = JSON.parse(saved);
+                    if(settings.kwh) el_cfg_kwh.value = settings.kwh;
+                    if(settings.consumo) el_cfg_consumo.value = settings.consumo;
+                    if(settings.desgaste) el_cfg_desgaste.value = settings.desgaste;
+                    if(settings.hora) el_cfg_hora.value = settings.hora;
+                    if(settings.perda) el_cfg_perda.value = settings.perda;
+                }
+            } catch (e) {
+                console.warn("LocalStorage indisponível ou bloqueado. Usando padrões.");
+            }
+        }
+
+        // Salva configurações atuais
+        function saveSettings() {
+            const settings = {
+                kwh: el_cfg_kwh.value,
+                consumo: el_cfg_consumo.value,
+                desgaste: el_cfg_desgaste.value,
+                hora: el_cfg_hora.value,
+                perda: el_cfg_perda.value
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+            } catch (e) {}
+        }
+
+        // --- 3. FUNÇÕES DE INTERFACE (UI) ---
+
+        // Alternar Visibilidade de Seções (Colapsar Configurações)
+        function toggleSection(contentId, iconId) {
+            const content = document.getElementById(contentId);
+            const icon = document.getElementById(iconId);
+            content.classList.toggle('open');
+            icon.classList.toggle('rotate-180');
+        }
+
+        // Mostrar/Ocultar campo de material customizado
+        el_material.addEventListener('change', (e) => {
+            if (e.target.value === 'outro') {
+                div_material_custom.classList.remove('hidden');
+            } else {
+                div_material_custom.classList.add('hidden');
+            }
+            calculateAll();
+        });
+
+        // Mostrar/Ocultar opções de pintura
+        el_toggle_pintura.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                div_pintura_opcoes.classList.remove('hidden');
+            } else {
+                div_pintura_opcoes.classList.add('hidden');
+            }
+            calculateAll();
+        });
+
+        // Toggle Detalhamento
+        document.getElementById('btn_detalhes').addEventListener('click', function() {
+            const box = document.getElementById('box_detalhes');
+            box.classList.toggle('open');
+            const span = this.querySelector('span');
+            span.textContent = box.classList.contains('open') ? 'Ocultar Detalhamento' : 'Mostrar Detalhamento';
+        });
+
+        // Formatação de Moeda BRL
+        function formatMoney(value) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        }
+
+        // Helper para pegar valor numérico seguro (Blindado contra erros)
+        function getVal(element) {
+            if (!element || !element.value) return 0;
+            // Remove espaços vazios e converte vírgula para ponto caso o usuário digite assim
+            let val = element.value.toString().trim().replace(',', '.');
+            const v = parseFloat(val);
+            // Retorna 0 se for inválido, e impede números negativos usando Math.max
+            return isNaN(v) ? 0 : Math.max(0, v); 
+        }
+
+        // --- 4. MOTOR DE CÁLCULO (A Mágica acontece aqui) ---
+
+        function calculateAll() {
+            // 1. Coleta de Configurações Fixas (e salva no storage)
+            saveSettings();
+            
+            const kwhCost = getVal(el_cfg_kwh);
+            const machinePower = getVal(el_cfg_consumo);
+            const wearCostPerHour = getVal(el_cfg_desgaste);
+            const manualHourlyRate = getVal(el_cfg_hora);
+            const wasteMarginPerc = getVal(el_cfg_perda);
+
+            // 2. Coleta de Dados do Projeto
+            const weight = getVal(el_peso);
+            
+            let materialCostPerGram = 0;
+            if (el_material.value === 'outro') {
+                materialCostPerGram = getVal(el_material_custom);
+            } else {
+                // Fallback seguro usando || 0 caso dê erro de leitura no select
+                materialCostPerGram = parseFloat(el_material.value) || 0;
+            }
+
+            // Conversão de Tempos para Horas Decimais (Ex: 1h 30m = 1.5h)
+            const printHours = getVal(el_imp_h) + (getVal(el_imp_m) / 60);
+            const manualHours = getVal(el_man_h) + (getVal(el_man_m) / 60);
+
+            // Pintura/Insumos
+            const finishCost = el_toggle_pintura.checked ? getVal(el_pintura_custo) : 0;
+
+            const profitMarginPerc = getVal(el_lucro);
+
+            // --- LÓGICA MATEMÁTICA ---
+            
+            // Custo Material: Peso base + margem de perda * valor por grama
+            const totalWeight = weight + (weight * (wasteMarginPerc / 100));
+            const costMaterial = totalWeight * materialCostPerGram;
+
+            // Custo Energia: Horas * Consumo (kW) * Valor kWh
+            const costEnergy = printHours * machinePower * kwhCost;
+
+            // Custo Máquina: Horas * Valor de Desgaste
+            const costMachineWear = printHours * wearCostPerHour;
+
+            // Custo Mão de Obra: Horas manuais * Valor Hora
+            const costManualLabor = manualHours * manualHourlyRate;
+
+            // Custo Insumos
+            const costSupplies = finishCost;
+
+            // Totais
+            const totalMfgCost = costMaterial + costEnergy + costMachineWear + costManualLabor + costSupplies;
+            
+            // Preço Final (Custo + Margem de Lucro)
+            // Ex: 100% de lucro significa: custo + (custo * 1) -> dobra o valor.
+            const finalPrice = totalMfgCost + (totalMfgCost * (profitMarginPerc / 100));
+
+            // --- ATUALIZAÇÃO DA INTERFACE ---
+            
+            el_det_material.textContent = formatMoney(costMaterial);
+            el_det_energia.textContent = formatMoney(costEnergy);
+            el_det_maquina.textContent = formatMoney(costMachineWear);
+            el_det_maodeobra.textContent = formatMoney(costManualLabor);
+            el_det_insumos.textContent = formatMoney(costSupplies);
+
+            el_res_custo.textContent = formatMoney(totalMfgCost);
+            el_res_venda.textContent = formatMoney(finalPrice);
+        }
+
+        // --- 5. LISTENERS DE EVENTOS ---
+        // Atrela a função calculateAll() a cada mudança para ser em Tempo Real
+        const allInputs = document.querySelectorAll('input, select');
+        allInputs.forEach(input => {
+            // Cobre todas as formas possíveis de interação do usuário/navegador
+            input.addEventListener('input', calculateAll);
+            input.addEventListener('change', calculateAll);
+            input.addEventListener('keyup', calculateAll);
+        });
+
+        // --- 6. GERAÇÃO DE RELATÓRIO (.TXT) ---
+        function downloadReport() {
+            // Pega a data atual
+            const dataAtual = new Date().toLocaleDateString('pt-BR');
+            const horaAtual = new Date().toLocaleTimeString('pt-BR');
+
+            // Formata o nome do material
+            let nomeMaterial = el_material.options[el_material.selectedIndex].text;
+            if (el_material.value === 'outro') {
+                nomeMaterial = `Material Personalizado (R$ ${el_material_custom.value}/g)`;
+            }
+
+            // Pega os tempos (tratando vazios como zero)
+            const impH = el_imp_h.value || "0";
+            const impM = el_imp_m.value || "0";
+            const manH = el_man_h.value || "0";
+            const manM = el_man_m.value || "0";
+            const peso = el_peso.value || "0";
+            const margemLucro = el_lucro.value || "0";
+
+            // Monta o texto do relatório de forma elegante
+            const textoRelatorio = `====================================================
+           ORÇAMENTO DE IMPRESSÃO 3D
+====================================================
+Data da cotação: ${dataAtual} às ${horaAtual}
+
+--- DADOS DO PROJETO ---
+Material: ${nomeMaterial}
+Peso Estimado da Peça: ${peso}g
+Tempo de Impressão: ${impH}h ${impM}m
+Tempo de Trabalho Manual: ${manH}h ${manM}m
+Requer Pintura/Insumos?: ${el_toggle_pintura.checked ? 'Sim' : 'Não'}
+
+--- DETALHAMENTO DOS CUSTOS DE FABRICAÇÃO ---
+[-] Custo do Filamento:     ${el_det_material.textContent}
+[-] Energia Elétrica:       ${el_det_energia.textContent}
+[-] Desgaste da Máquina:    ${el_det_maquina.textContent}
+[-] Mão de Obra Técnica:    ${el_det_maodeobra.textContent}
+[-] Insumos/Acabamento:     ${el_det_insumos.textContent}
+----------------------------------------------------
+CUSTO TOTAL DE FABRICAÇÃO:  ${el_res_custo.textContent}
+
+--- PRECIFICAÇÃO FINAL ---
+Margem de Lucro Aplicada:   ${margemLucro}%
+
+====================================================
+PREÇO FINAL SUGERIDO:       ${el_res_venda.textContent}
+====================================================
+Gerado por Pro3D PriceCalc
+`;
+
+            // Cria um "Blob" (objeto de arquivo em memória) com o texto
+            const blob = new Blob([textoRelatorio], { type: 'text/plain;charset=utf-8' });
+            
+            // Cria um link temporário para forçar o download
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            // Nome do arquivo com timestamp para não sobrescrever
+            link.download = `Orcamento_3D_${new Date().getTime()}.txt`; 
+            
+            // Simula o clique e depois limpa a memória
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        }
+
+        // Execução Inicial ao carregar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            calculateAll();
+        });
+
+    </script>
+</body>
+</html>
